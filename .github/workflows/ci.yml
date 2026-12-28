@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      STORE_URL: http://localhost:8000
+      MEDUSA_BACKEND_URL: http://localhost:9000
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: lts/*
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Start Postgres, Redis and Medusa
+        run: docker compose up -d --build --wait db redis medusa
+
+      - name: Read publishable API key
+        run: |
+          KEY=$(docker compose exec -T db psql -U medusa -d medusa -tAc "select token from api_key where type='publishable' limit 1")
+          echo "MEDUSA_PUBLISHABLE_KEY=$KEY" >> "$GITHUB_ENV"
+
+      - name: Start storefront
+        run: docker compose up -d storefront
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Wait for storefront
+        run: timeout 300 bash -c 'until curl -sfL http://localhost:8000 > /dev/null; do sleep 5; done'
+
+      - name: Run Playwright tests
+        run: npx playwright test --project=chromium
+
+      - name: Show container logs
+        if: failure()
+        run: docker compose logs --tail 100
+
+      - uses: actions/upload-artifact@v5
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 30
