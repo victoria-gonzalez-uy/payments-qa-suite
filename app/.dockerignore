@@ -1,0 +1,20 @@
+# Dependencies: Docker installs them inside the image
+**/node_modules
+
+# Build output and caches
+**/.medusa
+**/.next
+**/dist
+**/build
+**/.turbo
+
+# Git
+.git
+
+# Secrets: never inside the image
+**/.env
+**/.env.local
+
+# System files and logs
+**/.DS_Store
+**/*.log
