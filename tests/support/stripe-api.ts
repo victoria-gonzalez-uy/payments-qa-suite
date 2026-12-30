@@ -7,5 +7,5 @@ export async function getPaymentIntent(request: APIRequestContext, paymentIntent
         { headers: stripeHeaders });
     expect(paymentIntentResponse.status()).toBe(200);
     const paymentIntentBody = await paymentIntentResponse.json();
-    return await paymentIntentResponse.json();
+    return paymentIntentBody;
 }
