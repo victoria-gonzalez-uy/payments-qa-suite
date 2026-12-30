@@ -9,3 +9,10 @@ export async function getPaymentIntent(request: APIRequestContext, paymentIntent
     const paymentIntentBody = await paymentIntentResponse.json();
     return paymentIntentBody;
 }
+
+export async function confirmPaymentIntent(request: APIRequestContext, paymentIntentId: string, paymentMethod: string) {
+    const confirmResponse = await request.post(`https://api.stripe.com/v1/payment_intents/${paymentIntentId}/confirm`, 
+        { headers: stripeHeaders, form: { payment_method: paymentMethod, return_url: 'https://example.com' } });
+    return confirmResponse;
+}
+
