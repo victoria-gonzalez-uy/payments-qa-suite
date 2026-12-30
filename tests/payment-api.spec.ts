@@ -1,11 +1,12 @@
 import { test, expect } from '@playwright/test';
-import { createCart, getFirstVariantId, addLineItem, startStripeSession } from './support/store-api';
+import { createCart, getFirstVariantId, addLineItem, startStripeSession, prepareCheckout } from './support/store-api';
 import { getPaymentIntent, confirmPaymentIntent } from './support/stripe-api';
 
 test('PAG-02 approved card authorizes the payment without capturing it', async ({ request }) => { 
     const cartId = await createCart(request);
     const variantId = await getFirstVariantId(request);
-    const cart = await addLineItem(request, cartId, variantId, 2);
+    await addLineItem(request, cartId, variantId, 2);
+    const cart = await prepareCheckout(request, cartId);
     const session = await startStripeSession(request, cartId);
     const confirmResponse = await confirmPaymentIntent(request, session.data.id, 'pm_card_visa');
     expect(confirmResponse.status()).toBe(200);
