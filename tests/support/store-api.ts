@@ -29,3 +29,17 @@ export async function addLineItem(request: APIRequestContext, cartId: string, va
     const itemBody = await itemResponse.json();
     return itemBody.cart;
 }
+
+export async function startStripeSession(request: APIRequestContext, cartId: string) {
+    const collectionResponse = await request.post(`${backendUrl}/store/payment-collections`, 
+        { headers: storeHeaders, data: { cart_id: cartId } });
+    expect(collectionResponse.status()).toBe(200);
+    const collectionBody = await collectionResponse.json();
+    const collectionId = collectionBody.payment_collection.id;
+
+    const sessionResponse = await request.post(`${backendUrl}/store/payment-collections/${collectionId}/payment-sessions`, 
+        { headers: storeHeaders, data: { provider_id: 'pp_stripe_stripe' }});
+    expect(sessionResponse.status()).toBe(200);
+    const sessionBody = await sessionResponse.json();
+    return sessionBody.payment_collection.payment_sessions[0];
+}
