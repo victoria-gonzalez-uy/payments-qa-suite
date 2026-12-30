@@ -61,4 +61,10 @@ export async function prepareCheckout(request: APIRequestContext, cartId: string
     expect(shippingResponse.status()).toBe(200);
     const shippingBody = await shippingResponse.json();
     return shippingBody.cart;
-}   
+}
+
+export async function completeCart(request: APIRequestContext, cartId: string) {
+    const completeResponse = await request.post(`${backendUrl}/store/carts/${cartId}/complete`, 
+        { headers: storeHeaders });
+    return completeResponse;
+}
