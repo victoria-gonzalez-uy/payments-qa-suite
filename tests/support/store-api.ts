@@ -43,3 +43,22 @@ export async function startStripeSession(request: APIRequestContext, cartId: str
     const sessionBody = await sessionResponse.json();
     return sessionBody.payment_collection.payment_sessions[0];
 }
+
+export async function prepareCheckout(request: APIRequestContext, cartId: string) {
+    const addressResponse = await request.post(`${backendUrl}/store/carts/${cartId}`, 
+        { headers: storeHeaders, data: { email: 'buyer@example.com',
+    shipping_address: { first_name: 'Test', last_name: 'Buyer', address_1: 'Test Street 1', city: 'Copenhagen', postal_code: '1000', country_code: 'dk' }, } });
+    expect(addressResponse.status()).toBe(200);
+
+    const optionsResponse = await request.get(`${backendUrl}/store/shipping-options?cart_id=${cartId}`, 
+        { headers: storeHeaders });
+    expect(optionsResponse.status()).toBe(200);
+    const optionsBody = await optionsResponse.json();
+    const optionId = optionsBody.shipping_options[0].id;
+
+    const shippingResponse = await request.post(`${backendUrl}/store/carts/${cartId}/shipping-methods`, 
+        { headers: storeHeaders, data: { option_id: optionId } });
+    expect(shippingResponse.status()).toBe(200);
+    const shippingBody = await shippingResponse.json();
+    return shippingBody.cart;
+}   
