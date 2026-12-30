@@ -37,3 +37,20 @@ test('REC-01 declined card leaves no authorized payment', async ({ request }) =>
     expect(completeBody.type).toBe('not_allowed');
     expect(completeBody.message).toContain('not authorized');
 });
+
+test('TDS-04 payment pending 3D Secure cannot complete the cart', async ({ request }) => {
+    const cartId = await createCart(request);
+    const variantId = await getFirstVariantId(request);
+    await addLineItem(request, cartId, variantId, 2);
+    await prepareCheckout(request, cartId);
+    const session = await startStripeSession(request, cartId);
+    const confirmResponse = await confirmPaymentIntent(request, session.data.id, 'pm_card_threeDSecure2Required');
+    expect(confirmResponse.status()).toBe(200);
+    const paymentIntent = await getPaymentIntent(request, session.data.id);
+    expect(paymentIntent.status).toBe('requires_action');
+    const completeResponse = await completeCart(request, cartId);
+    expect(completeResponse.status()).toBe(400);
+    const completeBody = await completeResponse.json();
+    expect(completeBody.type).toBe('not_allowed');
+    expect(completeBody.message).toContain('not authorized');
+});
