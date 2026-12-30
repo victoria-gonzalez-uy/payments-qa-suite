@@ -3,7 +3,7 @@ import { APIRequestContext, expect } from '@playwright/test';
 const stripeHeaders = { Authorization: `Bearer ${process.env.STRIPE_API_KEY}` };
 
 export async function getPaymentIntent(request: APIRequestContext, paymentIntentId: string) {
-    const paymentIntentResponse = await request.get(`https://api.stripe.com/v1/payment_intents/${paymentIntentId}`, 
+    const paymentIntentResponse = await request.get(`https://api.stripe.com/v1/payment_intents/${paymentIntentId}`,
         { headers: stripeHeaders });
     expect(paymentIntentResponse.status()).toBe(200);
     const paymentIntentBody = await paymentIntentResponse.json();
@@ -11,7 +11,7 @@ export async function getPaymentIntent(request: APIRequestContext, paymentIntent
 }
 
 export async function confirmPaymentIntent(request: APIRequestContext, paymentIntentId: string, paymentMethod: string) {
-    const confirmResponse = await request.post(`https://api.stripe.com/v1/payment_intents/${paymentIntentId}/confirm`, 
+    const confirmResponse = await request.post(`https://api.stripe.com/v1/payment_intents/${paymentIntentId}/confirm`,
         { headers: stripeHeaders, form: { payment_method: paymentMethod, return_url: 'https://example.com' } });
     return confirmResponse;
 }
