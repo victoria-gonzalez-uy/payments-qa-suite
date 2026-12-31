@@ -1,6 +1,7 @@
 import { APIRequestContext, expect } from '@playwright/test';
 import { createCart, getFirstVariantId, addLineItem, prepareCheckout, startStripeSession, completeCart } from './store-api';
 import { confirmPaymentIntent } from './stripe-api';
+import { getAdminHeaders, getOrderPayment, capturePayment } from './admin-api';
 
 export async function createAuthorizedOrder(request: APIRequestContext) {
     const cartId = await createCart(request);
@@ -15,4 +16,13 @@ export async function createAuthorizedOrder(request: APIRequestContext) {
     const completeBody = await completeResponse.json();
     expect(completeBody.type).toBe('order');
     return { cart, session, order: completeBody.order };
+}
+
+export async function createCapturedOrder(request: APIRequestContext) {
+    const { cart, session, order } = await createAuthorizedOrder(request);
+    const adminHeaders = await getAdminHeaders(request);
+    const payment = await getOrderPayment(request, adminHeaders, order.id);
+    const captureResponse = await capturePayment(request, adminHeaders, payment.id, payment.amount);
+    expect(captureResponse.status()).toBe(200);
+    return { cart, session, order, adminHeaders, payment };
 }

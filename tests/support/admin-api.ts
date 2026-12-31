@@ -22,3 +22,17 @@ export async function capturePayment(request: APIRequestContext, adminHeaders: {
         { headers: adminHeaders, data: { amount } });
     return captureResponse;
 }
+
+export async function refundPayment(request: APIRequestContext, adminHeaders: { Authorization: string }, paymentId: string, amount: number) {
+    const refundResponse = await request.post(`${backendUrl}/admin/payments/${paymentId}/refund`,
+        { headers: adminHeaders, data: { amount } });
+    return refundResponse;
+}
+
+export async function getOrderPaymentStatus(request: APIRequestContext, adminHeaders: { Authorization: string }, orderId: string) {
+    const orderResponse = await request.get(`${backendUrl}/admin/orders/${orderId}?fields=payment_status`,
+        { headers: adminHeaders });
+    expect(orderResponse.status()).toBe(200);
+    const orderBody = await orderResponse.json();
+    return orderBody.order.payment_status;
+}

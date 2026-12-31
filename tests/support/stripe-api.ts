@@ -16,3 +16,10 @@ export async function confirmPaymentIntent(request: APIRequestContext, paymentIn
     return confirmResponse;
 }
 
+export async function getCharge(request: APIRequestContext, chargeId: string) {
+    const chargeResponse = await request.get(`https://api.stripe.com/v1/charges/${chargeId}`,
+        { headers: stripeHeaders });
+    expect(chargeResponse.status()).toBe(200);
+    const chargeBody = await chargeResponse.json();
+    return chargeBody;
+}
