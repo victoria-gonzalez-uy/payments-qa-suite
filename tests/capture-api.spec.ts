@@ -59,4 +59,4 @@ test('CAP-07 capturing twice does not charge twice', async ({ request }) => {
 
     const paymentAfter = await getOrderPayment(request, adminHeaders, order.id);
     expect(paymentAfter.captures).toHaveLength(1);
-})
+});
