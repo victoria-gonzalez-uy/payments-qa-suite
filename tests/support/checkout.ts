@@ -15,14 +15,14 @@ export async function createAuthorizedOrder(request: APIRequestContext) {
     expect(completeResponse.status()).toBe(200);
     const completeBody = await completeResponse.json();
     expect(completeBody.type).toBe('order');
-    return { cart, session, order: completeBody.order };
+    return { cartId, cart, session, order: completeBody.order };
 }
 
 export async function createCapturedOrder(request: APIRequestContext) {
-    const { cart, session, order } = await createAuthorizedOrder(request);
+    const { cartId, cart, session, order } = await createAuthorizedOrder(request);
     const adminHeaders = await getAdminHeaders(request);
     const payment = await getOrderPayment(request, adminHeaders, order.id);
     const captureResponse = await capturePayment(request, adminHeaders, payment.id, payment.amount);
     expect(captureResponse.status()).toBe(200);
-    return { cart, session, order, adminHeaders, payment };
+    return { cartId, cart, session, order, adminHeaders, payment };
 }
