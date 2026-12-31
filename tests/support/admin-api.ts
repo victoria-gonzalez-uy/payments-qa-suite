@@ -1,6 +1,5 @@
 import { APIRequestContext, expect } from '@playwright/test';
 import { backendUrl } from './store-api';
-import { log } from 'node:console';
 
 export async function getAdminHeaders(request: APIRequestContext) {
     const loginResponse = await request.post(`${backendUrl}/auth/user/emailpass`,
