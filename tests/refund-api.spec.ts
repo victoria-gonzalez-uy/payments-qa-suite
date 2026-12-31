@@ -63,3 +63,24 @@ test('REE-06 refund above the remaining balance is rejected', async ({ request }
     const paymentAfter = await getOrderPayment(request, adminHeaders, order.id);
     expect(paymentAfter.refunds).toHaveLength(2);
 });
+
+test('REE-08 refunding a fully refunded payment is rejected', async ({ request }) => {
+    const { session, order, adminHeaders, payment } = await createCapturedOrder(request);
+    const fullRefundResponse = await refundPayment(request, adminHeaders, payment.id, payment.amount);
+    expect(fullRefundResponse.status()).toBe(200);
+    const extraRefundResponse = await refundPayment(request, adminHeaders, payment.id, 1);
+    expect(extraRefundResponse.status()).toBe(400);
+    const extraRefundBody = await extraRefundResponse.json();
+    expect(extraRefundBody.type).toBe('invalid_data');
+
+    const paymentIntent = await getPaymentIntent(request, session.data.id);
+    const charge = await getCharge(request, paymentIntent.latest_charge);
+    expect(charge.amount_refunded).toBe(3000);
+    expect(charge.refunded).toBe(true);
+
+    const paymentStatus = await getOrderPaymentStatus(request, adminHeaders, order.id);
+    expect(paymentStatus).toBe('refunded');
+
+    const paymentAfter = await getOrderPayment(request, adminHeaders, order.id);
+    expect(paymentAfter.refunds).toHaveLength(1);
+});
