@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { createCapturedOrder } from './support/checkout';
-import { refundPayment, getOrderPaymentStatus } from './support/admin-api';
+import { refundPayment, getOrderPaymentStatus, getOrderPayment } from './support/admin-api';
 import { getPaymentIntent, getCharge } from './support/stripe-api';
 
 test('REE-02 partial refund is recorded in Medusa and Stripe', async ({ request }) => {
@@ -39,4 +39,27 @@ test('REE-04 two partial refunds add up correctly', async ({ request }) => {
 
     const paymentStatus = await getOrderPaymentStatus(request, adminHeaders, order.id);
     expect(paymentStatus).toBe('partially_refunded');
+});
+
+test('REE-06 refund above the remaining balance is rejected', async ({ request }) => {
+    const { session, order, adminHeaders, payment } = await createCapturedOrder(request);
+    const firstRefundResponse = await refundPayment(request, adminHeaders, payment.id, 10);
+    expect(firstRefundResponse.status()).toBe(200);
+    const secondRefundResponse = await refundPayment(request, adminHeaders, payment.id, 10);
+    expect(secondRefundResponse.status()).toBe(200);
+    const overRefundResponse = await refundPayment(request, adminHeaders, payment.id, 11);
+    expect(overRefundResponse.status()).toBe(400);
+    const overRefundBody = await overRefundResponse.json();
+    expect(overRefundBody.type).toBe('invalid_data');
+    expect(overRefundBody.message).toContain('not allowed to refund more');
+
+    const paymentIntent = await getPaymentIntent(request, session.data.id);
+    const charge = await getCharge(request, paymentIntent.latest_charge);
+    expect(charge.amount_refunded).toBe(2000);
+
+    const paymentStatus = await getOrderPaymentStatus(request, adminHeaders, order.id);
+    expect(paymentStatus).toBe('partially_refunded');
+
+    const paymentAfter = await getOrderPayment(request, adminHeaders, order.id);
+    expect(paymentAfter.refunds).toHaveLength(2);
 });
