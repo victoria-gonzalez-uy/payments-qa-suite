@@ -20,3 +20,23 @@ test('REE-02 partial refund is recorded in Medusa and Stripe', async ({ request 
     const paymentStatus = await getOrderPaymentStatus(request, adminHeaders, order.id);
     expect(paymentStatus).toBe('partially_refunded');
 });
+
+test('REE-04 two partial refunds add up correctly', async ({ request }) => {
+    const { session, order, adminHeaders, payment } = await createCapturedOrder(request);
+    const firstRefundResponse = await refundPayment(request, adminHeaders, payment.id, 10);
+    expect(firstRefundResponse.status()).toBe(200);
+    const secondRefundResponse = await refundPayment(request, adminHeaders, payment.id, 5);
+    expect(secondRefundResponse.status()).toBe(200);
+    const secondRefundBody = await secondRefundResponse.json();
+    const refunds = secondRefundBody.payment.refunds;
+    expect(refunds).toHaveLength(2);
+    expect(refunds[0].amount + refunds[1].amount).toBe(15);
+
+    const paymentIntent = await getPaymentIntent(request, session.data.id);
+    const charge = await getCharge(request, paymentIntent.latest_charge);
+    expect(charge.amount_refunded).toBe(1500);
+    expect(charge.amount - charge.amount_refunded).toBe(1500);
+
+    const paymentStatus = await getOrderPaymentStatus(request, adminHeaders, order.id);
+    expect(paymentStatus).toBe('partially_refunded');
+});
