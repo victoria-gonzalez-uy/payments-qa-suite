@@ -23,3 +23,11 @@ export async function getCharge(request: APIRequestContext, chargeId: string) {
     const chargeBody = await chargeResponse.json();
     return chargeBody;
 }
+
+export async function capturePaymentIntent(request: APIRequestContext, paymentIntentId: string) {
+    const captureResponse = await request.post(`https://api.stripe.com/v1/payment_intents/${paymentIntentId}/capture`,
+        { headers: stripeHeaders });
+    expect(captureResponse.status()).toBe(200);
+    const captureBody = await captureResponse.json();
+    return captureBody;
+}
