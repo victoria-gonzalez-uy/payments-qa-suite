@@ -13,6 +13,10 @@ jobs:
     env:
       STORE_URL: http://localhost:8000
       MEDUSA_BACKEND_URL: http://localhost:9000
+      STRIPE_API_KEY: ${{ secrets.STRIPE_API_KEY }}
+      STRIPE_WEBHOOK_SECRET: whsec_local_test_only
+      ADMIN_EMAIL: admin@example.com
+      ADMIN_PASSWORD: supersecret
     steps:
       - uses: actions/checkout@v6
 
